@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-    apiVersion: "2025-01-27.acacia",
-});
+// Client créé à la demande : au build, STRIPE_SECRET_KEY n'existe pas (seulement sur Vercel),
+// et un client créé au chargement du module faisait échouer « next build ».
+function getStripe() {
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) throw new Error("STRIPE_SECRET_KEY manquante");
+    return new Stripe(key, { apiVersion: "2025-01-27.acacia" });
+}
 
 export async function POST(req: NextRequest) {
     try {
+        const stripe = getStripe();
         const body = await req.json();
 
         if (!body.email || !body.userId) {
